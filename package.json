@@ -44,7 +44,7 @@
     "fastify": "^5.6.1",
     "jose": "^6.0.12",
     "maplibre-gl": "^6.18.0",
-    "openid-client": "^6.9.0",
+    "openid-client": "^6.9.1",
     "pino": "^10.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
