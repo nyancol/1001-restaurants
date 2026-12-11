@@ -54,6 +54,12 @@ mise run preprod-deploy --branch <name> --fresh-db [--evict]
 
 CI behavior (`.github/workflows/preprod-preview.yml`, self-hosted runner):
 the `preview` label on a PR to `main` controls whether it builds.
+Staging secrets come from OpenBao, not a repo secret: the workflow mints a
+GitHub OIDC JWT (job `id-token: write` + `preprod` environment) and
+`.agents/skills/ops-preview/scripts/preprod-secrets.sh` exchanges it for
+the `places-preprod` role and assembles `.env.preprod` (0600) from
+`secret/places/preprod/*` plus the versioned structural block. The former
+`PREPROD_ENV` repo secret is retired (deleted after the OIDC path is green).
 Label added (or slot owned by another branch) deploys with
 `--fresh-db --evict`; `synchronize` on the already-deployed branch rebuilds
 and keeps the DB (requestor rows survive iteration). Deploy, eviction,

@@ -23,9 +23,24 @@ curl localhost:3232/api/health
 ### Dev with mise (recommended)
 
 ```bash
-cp .env.sample .env.dev   # once — fill in GOOGLE_PLACES_KEY
+cp .env.sample .env.dev   # once — fill in GOOGLE_PLACES_KEY (or skip: see with-places-dev below)
 mise run dev              # backend on :3232 + Vite UI dev server on :5173 (HMR)
 ```
+
+### Dev with OpenBao (no `.env.dev` needed)
+
+```bash
+with-places-dev mise run dev   # secrets from secret/places/dev/*, in memory only
+```
+
+`with-places-dev` logs in with the `places-dev` AppRole (credentials live
+outside every repo at `~/.config/openbao/places-dev/`), fetches
+`secret/places/dev/{app,pocketid/client_u2m,google}`, **revokes the token
+immediately**, then execs the command with the secrets as process
+environment — the same fetch-into-memory model as the prod boot loader.
+`mise run dev` sources `.env.dev` only if the file exists, so
+launcher-injected env flows through untouched and no `.env*` file is ever
+created. See `.agents/skills/dev-env/SKILL.md` for the contract.
 
 `.env.dev` is gitignored; `.env.sample` documents every variable. `mise run dev`
 starts both processes: the API backend (with the built UI) on
@@ -50,7 +65,10 @@ git push -u origin feat/<name>
    (high+), betterleaks secret scan, and a Dockerfile build. `sast.yml` runs
    Semgrep. Keep the PR green before review.
 2. **Preview on preprod (optional).** Add the `preview` label to the PR —
-   `preprod-preview.yml` deploys the PR head to the single staging slot
+   `preprod-preview.yml` fetches staging secrets from OpenBao
+   (`secret/places/preprod/*`) via GitHub OIDC federation (`id-token: write` +
+   `preprod` environment — no `PREPROD_ENV` repo secret), assembles
+   `.env.preprod`, deploys the PR head to the single staging slot
    (`places-staging`, http://localhost:5174 /
    https://places-staging.patates.club) and posts a `[PREVIEW]` GREEN/RED
    comment with verify output. One slot only: claiming it evicts the previous
@@ -70,24 +88,29 @@ git push -u origin feat/<name>
    then builds, attaches an SBOM, and publishes the GitHub Release.
 
 Secrets (`.env.dev`, `.env.preprod`, prod env) are never committed —
-betterleaks blocks leaks at commit time and in CI.
+betterleaks blocks leaks at commit time and in CI. Where each secret comes
+from depends on the tier (see Environment + Docker below): dev reads
+`secret/places/dev/*` via `with-places-dev` (or a local `.env.dev`), preprod
+assembles `.env.preprod` from `secret/places/preprod/*` via OIDC in CI, and
+prod fetches `secret/places/prod/*` at boot via `docker/prod-entrypoint.mjs`.
+Logs and error messages carry secret names and vault paths only, never values.
 
 ## Environment
 
-| Var                  | Required              | Default                                     | Purpose                                                                                                                                                                                                             |
-| -------------------- | --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | no                    | `3000`                                      | HTTP listen port (`.env.dev` uses `3232`)                                                                                                                                                                           |
-| `HOST`               | no                    | `0.0.0.0`                                   | HTTP bind address                                                                                                                                                                                                   |
-| `DATABASE_PATH`      | no                    | `/data/app.db`                              | SQLite file (WAL mode). Mount a volume at `/data` in Docker. Override locally, e.g. `./data/app.db`                                                                                                                 |
-| `SESSION_SECRET`     | **yes in production** | dev fallback in non-production              | HS256 key for the `oyster_session` cookie (32+ chars). Container exits at boot without it when `NODE_ENV=production`                                                                                                |
-| `COOKIE_SECURE`      | no                    | `true` in production, else `false`          | Set `false` behind HTTP-only dev; keep default behind TLS proxy                                                                                                                                                     |
-| `OIDC_ISSUER`        | for login             | —                                           | PocketID issuer URL, e.g. `https://id.example.com`                                                                                                                                                                  |
-| `OIDC_CLIENT_ID`     | for login             | —                                           | PocketID client id                                                                                                                                                                                                  |
-| `OIDC_CLIENT_SECRET` | for login             | —                                           | PocketID client secret (empty allowed only for public clients)                                                                                                                                                      |
-| `OIDC_REDIRECT_URI`  | no                    | `http://localhost:<PORT>/api/auth/callback` | Must match the PocketID client registration                                                                                                                                                                         |
-| `GOOGLE_PLACES_KEY`  | for Google proxy      | —                                           | Server-side Google key (never sent to the browser). Endpoints return `503 google_not_configured` without it                                                                                                         |
-| `TRUST_PROXY`        | no                    | `true`                                      | Trust `X-Forwarded-Proto/Host` from the homelab reverse proxy                                                                                                                                                       |
-| `DEV_LOGIN`          | no                    | `false`                                     | **Development only.** Set `true` with a non-production `NODE_ENV` to register `POST /api/auth/dev-login`, which mints a test session without OIDC. Forced off in production (route returns `404` there even if set) |
+| Var                  | Required                                             | Default                                     | Purpose                                                                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | no                                                   | `3000`                                      | HTTP listen port (`.env.dev` uses `3232`)                                                                                                                                                                           |
+| `HOST`               | no                                                   | `0.0.0.0`                                   | HTTP bind address                                                                                                                                                                                                   |
+| `DATABASE_PATH`      | no                                                   | `/data/app.db`                              | SQLite file (WAL mode). Mount a volume at `/data` in Docker. Override locally, e.g. `./data/app.db`                                                                                                                 |
+| `SESSION_SECRET`     | **yes in production**                                | dev fallback in non-production              | HS256 key for the `oyster_session` cookie (32+ chars). Container exits at boot without it when `NODE_ENV=production`. OpenBao: `secret/<env>/app` `session_secret` (REQUIRED at boot in vault mode)                 |
+| `COOKIE_SECURE`      | no                                                   | `true` in production, else `false`          | Set `false` behind HTTP-only dev; keep default behind TLS proxy                                                                                                                                                     |
+| `OIDC_ISSUER`        | for login                                            | —                                           | PocketID issuer URL, e.g. `https://id.example.com`. OpenBao: `secret/<env>/pocketid/client_u2m` `issuer` (REQUIRED at boot in vault mode)                                                                           |
+| `OIDC_CLIENT_ID`     | for login                                            | —                                           | PocketID client id. OpenBao: `secret/<env>/pocketid/client_u2m` `client_id` (REQUIRED at boot in vault mode)                                                                                                        |
+| `OIDC_CLIENT_SECRET` | for login                                            | —                                           | PocketID client secret (empty allowed only for public clients). OpenBao: `secret/<env>/pocketid/client_u2m` `client_secret` (REQUIRED at boot in vault mode)                                                        |
+| `OIDC_REDIRECT_URI`  | no                                                   | `http://localhost:<PORT>/api/auth/callback` | Must match the PocketID client registration                                                                                                                                                                         |
+| `GOOGLE_PLACES_KEY`  | for Google proxy; **required at boot in vault mode** | —                                           | Server-side Google key (never sent to the browser). Endpoints return `503 google_not_configured` without it. OpenBao: `secret/<env>/google` `api_key` — a vault-mode boot without it fails closed                   |
+| `TRUST_PROXY`        | no                                                   | `true`                                      | Trust `X-Forwarded-Proto/Host` from the homelab reverse proxy                                                                                                                                                       |
+| `DEV_LOGIN`          | no                                                   | `false`                                     | **Development only.** Set `true` with a non-production `NODE_ENV` to register `POST /api/auth/dev-login`, which mints a test session without OIDC. Forced off in production (route returns `404` there even if set) |
 
 > Dev login is double-gated: the route is registered only when `DEV_LOGIN=true`
 > **and** `NODE_ENV != production`. Test identities get `sub = "dev:<name>"`
@@ -120,6 +143,18 @@ curl localhost:3000/api/health
 Image notes: single image, runs as non-root `app`, `NODE_ENV=production`,
 SQLite WAL file at `/data/app.db` (persist via the `/data` volume). Migrations
 run automatically at container start; `/api/health` reports `db: ok` once applied.
+
+Prod secrets come from OpenBao at boot, not from env files:
+`docker/prod-entrypoint.mjs` (the image `ENTRYPOINT`) logs in with the
+`places-prod` AppRole (bootstrap `BAO_ROLE_ID` + `BAO_SECRET_ID` are the only
+secrets in the Arcane env), fetches `secret/places/prod/*`, revokes the
+token, then execs the app. `compose.yaml` therefore references no
+secret-bearing values — see the header comment there for the full contract.
+Without the bootstrap pair the entrypoint passes through to the app
+untouched (preprod/dev path). A vault-mode boot with a missing/empty required
+value (`APP_ORIGIN`, `SESSION_SECRET`, the OIDC triple, `GOOGLE_PLACES_KEY`)
+fails closed. The `github-app` sub-secret (`FEEDBACK_GITHUB_*`) is fetched as
+config plumbing only — nothing in the app reads it yet.
 
 ## API (`/api/v1`, except health/auth)
 

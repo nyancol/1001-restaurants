@@ -5,8 +5,12 @@
 #   Production (same pattern with your own env file / -p project name):
 #     docker compose --env-file .env.prod -p places -f compose.yaml up -d --build
 # Every value can be overridden with environment / .env file / -e.
-# SESSION_SECRET is required (no default) — the app refuses to boot in
-# production without it (see src/config.ts).
+# Secret-bearing values (SESSION_SECRET, OIDC_*, GOOGLE_PLACES_KEY,
+# APP_ORIGIN) are NOT referenced here on purpose: prod reads them from
+# OpenBao at boot via docker/prod-entrypoint.mjs (the Arcane prod .env
+# holds only the BAO_ROLE_ID + BAO_SECRET_ID bootstrap plus structural
+# overrides), and preprod injects its .env.preprod values in
+# compose.preprod.yaml. See src/config.ts for validation rules.
 # Behind a reverse proxy, the service is attached to the shared proxy
 # network (same as compose.preprod.yaml). Make sure it exists once:
 #   docker network create caddy_public
@@ -32,20 +36,19 @@ services:
       PORT: "${PORT:-3000}"
       HOST: "${HOST:-0.0.0.0}"
       DATABASE_PATH: "${DATABASE_PATH:-/data/app.db}"
-      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set in the environment}"
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       DEV_LOGIN: "${DEV_LOGIN:-false}"
       TRUST_PROXY: "${TRUST_PROXY:-true}"
-      GOOGLE_PLACES_KEY: "${GOOGLE_PLACES_KEY:-}"
-      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${PORT:-3000}}"
-      OIDC_ISSUER: "${OIDC_ISSUER:-}"
-      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
-      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
       OIDC_REDIRECT_URI: "${OIDC_REDIRECT_URI:-}"
-      PLACES_API_RESOURCE: "${PLACES_API_RESOURCE:-}"
       # APP_ORIGIN is the per-deployment host variable (e.g. https://app.example.com).
+      # Prod reads it from OpenBao (secret/places/prod/app app_origin) via the
+      # entrypoint; preprod injects its .env.preprod value in
+      # compose.preprod.yaml — so no APP_ORIGIN ref here.
       # OIDC callback defaults to ${APP_ORIGIN}/api/auth/callback;
       # set OIDC_REDIRECT_URI only to override it with the provider-registered value.
+      # Places API (M2M service auth): structural resource identifier, not a
+      # secret — stays versioned here, never moves to the vault.
+      PLACES_API_RESOURCE: "${PLACES_API_RESOURCE:-}"
       # Telemetry (homelab LGTM stack over the external `telemetry` network).
       # Unset OTEL_EXPORTER_OTLP_ENDPOINT = no export (preprod/dev stay dark).
       # Prod values live in the Arcane-managed .env, never committed.
@@ -56,12 +59,25 @@ services:
       # Empty (unset) = package.json version via src/observability/env.ts
       # ("unknown" is treated as unset too). Set explicitly per release to
       # pin service.version to something other than the package version.
+      # Secrets source of truth: OpenBao via the entrypoint (prod) or
+      # .env.preprod refs in compose.preprod.yaml (preprod). Nothing
+      # secret-bearing is referenced here — SESSION_SECRET, OIDC_*,
+      # GOOGLE_PLACES_KEY, APP_ORIGIN all come from the vault at boot in prod.
+      # OpenBao bootstrap for the entrypoint (the ONLY secrets Arcane holds):
+      # role + secret IDs of the places-prod AppRole. Absent = entrypoint
+      # passes through to the app untouched (preprod/dev).
+      BAO_ADDR: "${BAO_ADDR:-http://openbao:8200}"
+      BAO_ROLE_ID: "${BAO_ROLE_ID:-}"
+      BAO_SECRET_ID: "${BAO_SECRET_ID:-}"
+      VAULT_KV_MOUNT: "${VAULT_KV_MOUNT:-secret}"
+      VAULT_PREFIX: "${VAULT_PREFIX:-places/prod}"
     volumes:
       - places-data:/data
     networks:
       - default
       - caddy
       - telemetry
+      - openbao
     healthcheck:
       test:
         [
@@ -91,4 +107,11 @@ networks:
   # never sets OTEL_EXPORTER_OTLP_ENDPOINT, so the SDK stays a no-op there.
   telemetry:
     name: telemetry
+    external: true
+  # Shared OpenBao network (homelab vault lives here as `openbao`).
+  # Attaching here lets the entrypoint reach OpenBao as http://openbao:8200
+  # (container name on the shared network — same pattern the preprod CI
+  # fetcher uses). BAO_ADDR overrides the URL when set.
+  openbao:
+    name: openbao_default
     external: true
