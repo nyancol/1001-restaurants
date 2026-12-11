@@ -40,6 +40,7 @@ preprod:
   slot: single # B1: one preview slot, queued. Second branch without evict confirm is refused.
   trigger: # automated via .github/workflows/preprod-preview.yml on the self-hosted runner
     label: preview # PRs to main carrying this label get deployed; pushes without it build nothing
+    secrets: openbao-oidc # CI mints a GitHub OIDC JWT (id-token: write + preprod env), preprod-secrets.sh assembles .env.preprod from secret/places/preprod/* (no PREPROD_ENV repo secret)
     reseed_policy: fresh-db on claim (label added or new branch), rebuild-keep-DB on synchronize
     teardown: PR close or label removal tears down only when that PR owns the slot
   url: https://places-staging.patates.club

@@ -23,6 +23,21 @@ services:
       DATABASE_PATH: /data/app.db
       # Per-deployment host: callback derives as ${APP_ORIGIN}/api/auth/callback.
       APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${HOST_PORT:-5174}}"
+      # File-based secrets for preprod (assembled into .env.preprod from
+      # OpenBao by CI via preprod-secrets.sh). Prod does NOT use these refs —
+      # its secrets arrive from the vault at boot via docker/prod-entrypoint.mjs,
+      # so they live only in this override, never in the base file.
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set in the environment}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      GOOGLE_PLACES_KEY: "${GOOGLE_PLACES_KEY:-}"
+      # github-app: config plumbing only — nothing in the app reads
+      # FEEDBACK_GITHUB_* yet (preprod carries the vault values for free).
+      FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
+      FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
+      FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
+      FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-}"
       # Explicit override only if the provider registration differs:
       # OIDC_REDIRECT_URI: "http://localhost:5174/api/auth/callback"
     volumes:
