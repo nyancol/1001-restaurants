@@ -2,8 +2,10 @@
 # .env.dev / .env.sample. Used as:
 #   Preprod (isolated, own volume, Caddy network — see compose.preprod.yaml):
 #     docker compose --env-file .env.preprod -p places-preprod -f compose.yaml -f compose.preprod.yaml up -d --build
-#   Production (same pattern with your own env file / -p project name):
-#     docker compose --env-file .env.prod -p places -f compose.yaml up -d --build
+#   Production (Arcane-owned deploy; the Arcane-managed prod .env holds
+#   only the BAO_ROLE_ID + BAO_SECRET_ID bootstrap plus structural
+#   overrides — secrets arrive from OpenBao at boot, never from a repo file):
+#     docker compose -p places -f compose.yaml up -d --build
 # Every value can be overridden with environment / .env file / -e.
 # Secret-bearing values (SESSION_SECRET, OIDC_*, GOOGLE_PLACES_KEY,
 # APP_ORIGIN) are NOT referenced here on purpose: prod reads them from
