@@ -14,6 +14,9 @@ export const fr: typeof en = {
   "app.logout": "Déconnexion",
   "app.meFallback": "moi",
   "app.splitLoading": "Chargement…",
+  "app.footer.devVersion": "dev",
+  "app.footer.versionAria": "Version de l'application",
+  "app.footer.repoAria": "Ouvrir le dépôt source sur GitHub",
 
   "language.groupAria": "langue",
 

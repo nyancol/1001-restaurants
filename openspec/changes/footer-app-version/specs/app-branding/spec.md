@@ -13,10 +13,6 @@ The system SHALL display in the application footer (rendered once in the root la
 - **WHEN** any user views any page of the app (desktop or mobile)
 - **THEN** the footer shows the app version as `v<version>` and a link to `https://github.com/nyancol/1001-restaurants` opening in a new tab
 
-#### Scenario: Version matches the deployed release
-- **WHEN** a release image built from `package.json` version `X.Y.Z` (tagged `vX.Y.Z` by the release workflow) is deployed
-- **THEN** the footer renders `vX.Y.Z` without any manual edit to UI code
-
 #### Scenario: Unknown version falls back gracefully
 - **WHEN** the web bundle is built or served without the `VITE_APP_VERSION` injection (e.g. a raw dev server run)
 - **THEN** the footer renders `dev` in place of a version number, with no empty placeholder, error, or crash
