@@ -67,7 +67,7 @@ get() {
   # --- structural block (non-secret, versioned here) ---
   cat <<'EOT'
 NODE_ENV=production
-PORT=3000
+PORT=5173
 HOST_PORT=5174
 HOST=0.0.0.0
 DATABASE_PATH=/data/app.db
