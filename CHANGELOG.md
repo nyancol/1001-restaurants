@@ -7,6 +7,21 @@ Releases are cut by pushing a `v*` tag — see `.github/workflows/release.yml`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- All secrets load from OpenBao at boot — AppRole for dev/prod, OIDC JWT federation for preprod CI; fail-closed on missing required values, token revoked immediately after fetch (#66).
+- Place adding: venue type label on matched cards and mobile rating parity (#48).
+
+### Changed
+
+- Repo-local `.env.prod` pattern removed from compose docs — prod secrets come from the vault at boot (#68).
+
+### Fixed
+
+- chore(deps): minimatch, cross-spawn (dev) and routine bumps.
+
 ## [0.1.4] - 2026-11-22
 
 ### Changed
