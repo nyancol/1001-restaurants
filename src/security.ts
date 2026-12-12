@@ -83,7 +83,14 @@ export async function registerSecurity(app: FastifyInstance, config: AppConfig):
     max: isTest ? 10000 : Number(process.env.RATE_LIMIT_GLOBAL_MAX ?? 600),
     timeWindow: "1 minute",
     keyGenerator: (req: any) => (req.ip ?? req.headers["x-forwarded-for"] ?? "anon") as string,
-    errorResponseBuilder: () => ({ error: "rate_limited" }),
+    // Must throw a real Error carrying statusCode — @fastify/rate-limit
+    // re-throws the builder's value, and a plain object would surface as
+    // a Fastify 500 instead of the intended 429.
+    errorResponseBuilder: (_req: unknown, ctx: { statusCode: number }) => {
+      const err = new Error("rate_limited") as Error & { statusCode: number };
+      err.statusCode = ctx?.statusCode ?? 429;
+      return err;
+    },
   });
 
   // CSRF guard: state-changing API calls presenting cookies must be same-origin.

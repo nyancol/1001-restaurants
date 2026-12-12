@@ -20,6 +20,7 @@ import { dbHealth, openDb, runMigrations } from "./db/index.js";
 import { buildPinoOptions, OtlpBridgeStream } from "./observability/logger.js";
 import { multistream } from "pino";
 import { registerSecurity } from "./security.js";
+import { registerFeedbackRoutes, type FeedbackRouteDeps } from "./feedback/routes.js";
 import { registerGoogleRoutes, type GoogleFetch } from "./google/routes.js";
 import { registerPlaceRoutes } from "./places/routes.js";
 import { registerUserRoutes } from "./users/routes.js";
@@ -56,6 +57,7 @@ function isPublic(path: string): boolean {
 export interface BuildOptions {
   config: AppConfig;
   googleFetch?: GoogleFetch;
+  feedbackFetch?: FeedbackRouteDeps["fetchFn"];
   skipOidcDiscovery?: boolean;
   placesKeyResolver?: KeyResolver;
 }
@@ -178,6 +180,7 @@ export async function buildApp(
   registerUserRoutes(app, { db });
   registerTagRoutes(app, { db, sqlite });
   registerGoogleRoutes(app, { config, googleFetch: opts.googleFetch });
+  registerFeedbackRoutes(app, { config, fetchFn: opts.feedbackFetch });
 
   const here = path.dirname(fileURLToPath(import.meta.url));
   const publicDir = path.resolve(here, "../public");

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import LanguageSwitcher from "../i18n/LanguageSwitcher";
+import FeedbackDialog from "./FeedbackDialog";
 
 // Build-time app version injected by `web/vite.config.ts` from the repo-root
 // package.json — the same single source `release.yml` enforces against `v*`
@@ -16,6 +18,7 @@ export const REPO_NAME = "1001-restaurants";
 
 export default function AppFooter() {
   const { t } = useLanguage();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const version = appVersion();
   const versionLabel = version ? `v${version}` : t["app.footer.devVersion"];
   return (
@@ -36,8 +39,20 @@ export default function AppFooter() {
           >
             {REPO_NAME}
           </a>
+          {/* Send feedback — opens the Bug/Idea modal. The footer renders on
+              every page for every user (also single-user instances), and the
+              API enforces the session prerequisite at submit time. */}
+          <button
+            type="button"
+            aria-label={t["app.footer.feedbackAria"]}
+            onClick={() => setFeedbackOpen(true)}
+            className="text-muted underline-offset-2 transition hover:text-ink hover:underline"
+          >
+            {t["feedback.menuItem"]}
+          </button>
         </span>
       </div>
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </footer>
   );
 }

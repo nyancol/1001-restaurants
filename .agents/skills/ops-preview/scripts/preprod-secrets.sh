@@ -39,13 +39,24 @@ if [ -z "${BAO_TOKEN:-}" ]; then
   unset JWT OIDC_RESP LOGIN_RESP
 fi
 
-# fetch <sub-secret>: its data map as "key=value" lines on stdout
+# fetch <sub-secret>: its data map as "key=base64(value)" lines on stdout.
+# base64 is load-bearing: vault values may be multi-line (the GitHub App
+# PEM private key) and plain "key=value" lines would silently truncate
+# them to the first line (OpenSSL ERR_OSSL_UNSUPPORTED at boot). Encoded
+# values stay one line and are decoded in get().
 fetch() {
   curl -fsS -H "X-Vault-Token: $BAO_TOKEN" \
     "$BAO_ADDR/v1/secret/data/places/preprod/$1" \
-    | python3 -c 'import sys,json
+    | python3 -c 'import sys,json,base64
 for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
-    print(f"{k}={v}")'
+    print(f"{k}={base64.b64encode(str(v).encode()).decode()}")'
+}
+
+# b64d <value>: decode one base64-encoded fetch() value back to raw bytes
+# on stdout (python3 does the decoding — this script already depends on
+# it, and it avoids base64 -d vs -D portability differences).
+b64d() {
+  printf '%s' "$1" | python3 -c 'import sys,base64; sys.stdout.write(base64.b64decode(sys.stdin.read()).decode())'
 }
 
 # q <value>: double-quote values containing whitespace, quotes or backslashes
@@ -58,16 +69,17 @@ q() {
   fi
 }
 
-# get <sub> <field>: single value (empty if absent)
+# get <sub> <field>: single value (empty if absent); decoded from the
+# base64 fetch() encoding so multi-line values arrive intact.
 get() {
-  fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1
+  b64d "$(fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1)"
 }
 
 {
   # --- structural block (non-secret, versioned here) ---
   cat <<'EOT'
 NODE_ENV=production
-PORT=3000
+PORT=5173
 HOST_PORT=5174
 HOST=0.0.0.0
 DATABASE_PATH=/data/app.db
@@ -86,8 +98,10 @@ EOT
   echo "OIDC_CLIENT_ID=$(q "$(get pocketid/client_u2m client_id)")"
   echo "OIDC_CLIENT_SECRET=$(q "$(get pocketid/client_u2m client_secret)")"
   echo "GOOGLE_PLACES_KEY=$(q "$(get google api_key)")"
-  # github-app: config plumbing only — nothing in the app reads
-  # FEEDBACK_GITHUB_* yet (fetched so a future integration needs no changes).
+  # github-app: consumed by POST /api/v1/feedback (src/feedback/).
+  # FEEDBACK_GITHUB_* are hard-required at app boot (Invalid config
+  # otherwise). private_key is a multi-line PEM — the reason fetch()
+  # base64-encodes values.
   echo "FEEDBACK_GITHUB_APP_ID=$(q "$(get github-app app_id)")"
   echo "FEEDBACK_GITHUB_PRIVATE_KEY=$(q "$(get github-app private_key)")"
   echo "FEEDBACK_GITHUB_INSTALLATION_ID=$(q "$(get github-app installation_id)")"

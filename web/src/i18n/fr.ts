@@ -17,6 +17,7 @@ export const fr: typeof en = {
   "app.footer.devVersion": "dev",
   "app.footer.versionAria": "Version de l'application",
   "app.footer.repoAria": "Ouvrir le dépôt source sur GitHub",
+  "app.footer.feedbackAria": "Envoyer un retour sur l'application",
 
   "language.groupAria": "langue",
 
@@ -286,4 +287,36 @@ export const fr: typeof en = {
     `${n} lieu${n > 1 ? "x" : ""} sans position masqué${n > 1 ? "s" : ""} de la carte.`,
   "error.loadPlaces": "Échec du chargement des lieux.",
   "error.loadUsers": "Échec du chargement des utilisateurs.",
+
+  "feedback.menuItem": "Envoyer un retour",
+  "feedback.title": "Envoyer un retour",
+  "feedback.intro":
+    "Signalez un bug ou partagez une idée — cela ouvre un ticket dans notre dépôt GitHub.",
+  "feedback.typeBug": "Bug",
+  "feedback.typeIdea": "Idée",
+  "feedback.typeAria": "type de retour",
+  "feedback.titleLabel": "Titre",
+  "feedback.titlePlaceholder": "Résumé court",
+  "feedback.observed": "Comportement observé",
+  "feedback.expected": "Comportement attendu",
+  "feedback.repro": "Étapes de reproduction",
+  "feedback.reproPlaceholder": "Étapes pour reproduire, ou lien vers une capture d'écran",
+  "feedback.problem": "Problème",
+  "feedback.done": "« Fait » ressemblerait à",
+  "feedback.donePlaceholder": "Ce qui devrait fonctionner une fois corrigé",
+  "feedback.counter": (n: number, max: number) => `${n}/${max}`,
+  "feedback.fieldRequired": "Ce champ est requis.",
+  "feedback.fieldTooLong": (max: number) => `Restez sous ${max} caractères.`,
+  "feedback.submit": "Envoyer",
+  "feedback.sending": "Envoi…",
+  "feedback.close": "Fermer",
+  "feedback.successTitle": "Merci !",
+  "feedback.successBody": (n: number) => `Le ticket n°${n} a été créé.`,
+  "feedback.successLink": "Voir votre signalement sur GitHub",
+  "feedback.errValidation":
+    "Vérifiez les champs signalés — les valeurs ne peuvent être vides ni dépasser les limites.",
+  "feedback.errRateLimited": "Trop d'envois — réessayez dans une minute.",
+  "feedback.errUnavailable":
+    "Les retours ne sont pas disponibles pour le moment. Réessayez plus tard.",
+  "feedback.errFailed": "Échec de l'envoi — réessayez.",
 };

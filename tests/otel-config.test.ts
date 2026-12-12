@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { generateKeyPairSync } from "node:crypto";
 import { loadConfig } from "../src/config.js";
+
+// Throwaway RSA key generated at runtime (no key material literal).
+const TEST_PEM = generateKeyPairSync("rsa", { modulusLength: 2048 })
+  .privateKey.export({ type: "pkcs8", format: "pem" })
+  .toString();
 
 const BASE = {
   NODE_ENV: "production",
   SESSION_SECRET: "test-secret-12345678901234567890",
+  // Hard-required feedback creds (Invalid config otherwise).
+  FEEDBACK_GITHUB_APP_ID: "123456",
+  FEEDBACK_GITHUB_PRIVATE_KEY: TEST_PEM,
+  FEEDBACK_GITHUB_INSTALLATION_ID: "456",
+  FEEDBACK_GITHUB_REPO: "nyancol/1001-restaurants",
 };
 
 describe("otel config gating", () => {
