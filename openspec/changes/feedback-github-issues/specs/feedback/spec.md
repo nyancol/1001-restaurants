@@ -78,26 +78,42 @@ any response.
 - **THEN** the server responds 500 `{ error: "internal_error" }`,
   logs the failure without secrets, and creates no partial artifact
 
-### Requirement: Fail-closed when not configured
-When any of `FEEDBACK_GITHUB_APP_ID`, `FEEDBACK_GITHUB_PRIVATE_KEY`,
-`FEEDBACK_GITHUB_INSTALLATION_ID`, or `FEEDBACK_GITHUB_REPO` is unset,
-`POST /api/v1/feedback` SHALL respond 503
-`{ error: "feedback_not_configured" }` and the rest of the app SHALL
-be unaffected. A partial credential set SHALL fail the boot with the
-existing `Invalid config:` pattern, and `FEEDBACK_GITHUB_REPO` SHALL
-look like `owner/name` when set.
+### Requirement: Fail-closed boot when not configured (hard requirement)
+The four `FEEDBACK_GITHUB_*` variables SHALL be a hard requirement
+(revised per owner decision): a boot with them unset or partially set
+SHALL fail with the existing `Invalid config: FEEDBACK_GITHUB_*`
+pattern, and `FEEDBACK_GITHUB_REPO` SHALL look like `owner/name`.
+The prod boot loader SHALL treat the vault record `github-app` as
+required, not optional.
 
 #### Scenario: Dev without vault credentials
-- **WHEN** the app runs without GitHub App credentials and a
-  submission is attempted
-- **THEN** the server responds 503 `feedback_not_configured` and the
-  UI entry point remains available showing the not-configured state
+- **WHEN** the app runs without GitHub App credentials
+- **THEN** the boot fails with `Invalid config: FEEDBACK_GITHUB_*`
+  and no requests are served
 
 #### Scenario: Partially configured credentials
 - **WHEN** the environment sets some but not all of the four
   `FEEDBACK_GITHUB_*` variables
 - **THEN** the boot fails with an `Invalid config: FEEDBACK_GITHUB_*`
   error naming the requirement to set them together
+
+#### Scenario: Prod vault record missing
+- **WHEN** a vault-mode prod boot finds no `github-app` record (404)
+  or an empty one
+- **THEN** the boot loader aborts, naming the missing variables and
+  leaking no secret values
+
+### Requirement: Request-time not-configured contract
+`POST /api/v1/feedback` SHALL respond 503
+`{ error: "feedback_not_configured" }` only as a defensive branch when
+feedback is somehow disabled at request time — never because config is
+missing, since a boot with missing config cannot serve requests at all.
+
+#### Scenario: Defensive branch
+- **WHEN** a request reaches the feedback route while
+  `config.feedbackEnabled` is false
+- **THEN** the server responds 503 `feedback_not_configured` and
+  creates no issue
 
 ### Requirement: UI feedback entry point and dialog
 The web UI SHALL offer a "Send feedback" item in the `UserMenu`

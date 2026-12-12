@@ -32,8 +32,9 @@ services:
       OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
       OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
       GOOGLE_PLACES_KEY: "${GOOGLE_PLACES_KEY:-}"
-      # github-app: config plumbing only — nothing in the app reads
-      # FEEDBACK_GITHUB_* yet (preprod carries the vault values for free).
+      # github-app: consumed by POST /api/v1/feedback (src/feedback/).
+      # FEEDBACK_GITHUB_* are hard-required: the app fails boot via the
+      # Invalid config pattern when any of them is unset.
       FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
       FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
       FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"

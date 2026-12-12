@@ -47,7 +47,10 @@ unknown type, missing/empty/over-length fields (invalid values are
 rejected, not truncated - matches secret-santa's `clean()` semantics);
 `429` from the rate limiter; `503`
 `{ error: "feedback_not_configured" }` when `config.feedbackEnabled`
-is false; `500 { error: "internal_error" }` when GitHub creation
+is false (defensive — D6 hard-requires the creds at boot, so this
+branch is unreachable after a successful boot and kept fail-closed
+for unexpected request-time states); `500 { error: "internal_error" }`
+when GitHub creation
 fails (logged with issue-less context, never with tokens).
 
 ### D3 - Rate limiting
@@ -147,16 +150,18 @@ feedbackEnabled: boolean;             // computed
 ```
 (all default to empty string; `feedbackEnabled` computed from the four)
 
-Semantics:
+Semantics (**revised per owner decision, binding**: the GitHub App is
+a hard requirement — same fail-closed behavior as OIDC/GOOGLE_PLACES_KEY):
 
-- All four unset/empty: `feedbackEnabled: false`, no error. Dev
-  without vault values is the normal case; the feature degrades to a
-  request-time 503 (D7). This mirrors secret-santa, where
-  `feedbackEnabled` is presence-based.
-- All four set: `feedbackEnabled: true`.
-- Partial set: boot failure - `throw new Error("Invalid config:
-  FEEDBACK_GITHUB_* must be set together (app id, private key,
-  installation id, repo).")`. A half-configured integration is a
+- All four unset/empty: boot failure — `throw new Error("Invalid
+  config: FEEDBACK_GITHUB_* must be set together (app id, private key,
+  installation id, repo).")`. The app does not start without creds;
+  local dev requires the `with-places-dev` launcher (or equivalent env)
+  as for every other integration secret.
+- All four set: `feedbackEnabled: true` (always the case after a
+  successful boot).
+- Partial set: boot failure — same `Invalid config: FEEDBACK_GITHUB_*`
+  error. A half-configured integration is a
   misconfiguration, not a degraded mode - same fail-closed-on-shape
   pattern as the existing OIDC/APP_ORIGIN checks.
 - `FEEDBACK_GITHUB_REPO` must look like `owner/name` when set (one
@@ -168,23 +173,27 @@ Semantics:
 
 ### D7 - Behavior per tier when creds are absent
 
+**Revised per owner decision (binding): the GitHub App is a hard
+requirement.** `loadConfig` fails the boot when any of the four
+`FEEDBACK_GITHUB_*` variables is unset, and the prod boot loader
+treats `github-app` as required (`OPTIONAL_SUBS` empty, the four vars
+in `REQUIRED_ENVS`) — a vault-mode boot without the record fails
+closed.
+
 - **Dev**: without the `with-places-dev` launcher (no vault values),
-  `/api/v1/feedback` returns `503 feedback_not_configured`; the UI
-  entry point still renders and surfaces the not-configured state.
+  the app fails to boot with `Invalid config: FEEDBACK_GITHUB_*` —
+  the same experience as booting without other integration secrets.
   With the launcher, everything works end-to-end.
 - **Preprod**: creds arrive via env assembly; if the vault record is
-  missing, preprod behaves exactly like dev-without-creds (503), the
-  rest of the app unaffected.
-- **Prod**: same 503 contract. The boot loader deliberately keeps
-  `"github-app"` in `OPTIONAL_SUBS` and out of `REQUIRED_ENVS`: a
-  missing record degrades one feature instead of failing the whole
-  boot, which matches the request-time fail-closed contract. If the
-  owner later decides feedback must be hard-required in prod, removing
-  `"github-app"` from `OPTIONAL_SUBS` and adding the four names to
-  `REQUIRED_ENVS` is a two-line ops change (documented in the loader)
-  - out of scope here.
-- Boot loader / preprod / launcher plumbing is otherwise untouched:
-  this change consumes what they already deliver.
+  missing or partial, preprod fails the boot (via the app's
+  `Invalid config:` check) instead of serving a degraded feature.
+- **Prod**: same hard requirement — the loader aborts before exec
+  when the vault record is missing, empty, or a 404. The 503
+  `feedback_not_configured` contract in D2 remains only as a
+  defensive branch for unexpected request-time states; it is not
+  reachable after a successful boot.
+- Other plumbing (vault layout, dev launcher, preprod env assembly)
+  is otherwise untouched: this change consumes what they already deliver.
 
 ### D8 - UI entry point and dialog
 
@@ -228,7 +237,8 @@ render it correctly (theme-contract test extended if needed).
   expected headers/payload; timeout aborts; non-2xx responses throw;
   payload validation throws.
 - `tests/feedback.test.ts`: `buildApp` with injected `config` + fake
-  `fetchFn`: 401 without session; 503 when creds empty; 422 on bad
+  `fetchFn`: 401 without session; 503 via the defensive branch (config
+  injected with feedback disabled — not reachable through `loadConfig`); 422 on bad
   type/missing/over-length fields; 201 with issue number/url; issue
   payload carries correct title prefix, labels, body sections,
   reporter name/version; rate limit returns 429 on the 6th call

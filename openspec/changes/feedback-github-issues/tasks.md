@@ -30,9 +30,17 @@
       `feedbackEnabled` to the `AppConfig` interface and the
       returned object (design.md D6).
 - [ ] 2.2 Add the validation blocks to `loadConfig`:
-      partial-set boot failure and the `owner/name` shape
+      the hard-requirement boot failure when any of the four
+      `FEEDBACK_GITHUB_*` vars is unset (revised per owner decision:
+      absent or partial both fail the boot) and the `owner/name` shape
       check on `FEEDBACK_GITHUB_REPO`, both using the
       existing `Invalid config:` message pattern.
+- [ ] 2.3 Update the prod boot loader
+      (`docker/prod-entrypoint.mjs`): remove `github-app` from
+      `OPTIONAL_SUBS` and add the four `FEEDBACK_GITHUB_*` vars to
+      `REQUIRED_ENVS` so a vault-mode boot without the record fails
+      closed; refresh the stale comments in `compose.preprod.yaml` and
+      `.env.sample` (comment-only).
 
 ## 3. UI (web/src)
 
@@ -62,8 +70,11 @@
 - [ ] 4.3 `FeedbackDialog` component test (fields,
       validation, success, error states).
 - [ ] 4.4 `loadConfig` tests for the D6 semantics
-      (partial throws, all-set true, all-empty false, repo
-      shape).
+      (any unset or partial set throws `Invalid config:
+      FEEDBACK_GITHUB_*`, all-set yields `feedbackEnabled: true`,
+      repo shape rejected) and prod loader tests for the
+      github-app hard requirement (empty block and 404 both fail
+      closed, naming the variables).
 
 ## 5. Verification and PR hygiene
 
