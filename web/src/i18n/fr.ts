@@ -17,6 +17,7 @@ export const fr: typeof en = {
   "app.footer.devVersion": "dev",
   "app.footer.versionAria": "Version de l'application",
   "app.footer.repoAria": "Ouvrir le dépôt source sur GitHub",
+  "app.footer.feedbackAria": "Envoyer un retour sur l'application",
 
   "language.groupAria": "langue",
 

@@ -53,8 +53,11 @@
       caps (140/1000) with counters, submit/in-flight state,
       success state with issue link, and the 422/429/503/500
       error states (design.md D8).
-- [ ] 3.3 Add the "Send feedback" item to
-      `web/src/components/UserMenu.tsx` opening the dialog.
+- [ ] 3.3 Add the "Send feedback" button to
+      `web/src/components/AppFooter.tsx` (revised per owner decision:
+      entry moved from the UserMenu dropdown — the footer renders on
+      every page for every user, resolving the single-user gap)
+      opening the dialog; the UserMenu carries no feedback item.
 - [ ] 3.4 Verify both themes render the dialog correctly;
       extend the theme-contract test only if a new token is
       needed.

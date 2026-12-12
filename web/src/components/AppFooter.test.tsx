@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import AppFooter, { REPO_URL, REPO_NAME } from "./AppFooter";
 
@@ -59,5 +59,26 @@ describe("AppFooter repository link", () => {
     renderFooter();
     expect(screen.getByText("In my Belly")).toBeTruthy();
     expect(screen.getByRole("group")).toBeTruthy();
+  });
+});
+
+describe("AppFooter Send feedback entry point", () => {
+  it("renders a Send feedback button and opens the Bug/Idea dialog on click", () => {
+    renderFooter();
+    const button = screen.getByRole("button", { name: "Send feedback about the app" });
+    expect(button.textContent).toBe("Send feedback");
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Send feedback" })).toBeTruthy();
+    expect(screen.getByLabelText("Observed behavior")).toBeTruthy();
+    // Not-configured/error surfaces are handled inside the dialog; the
+    // footer itself reveals no configuration details.
+  });
+
+  it("closes the dialog without leaving it stuck", () => {
+    renderFooter();
+    fireEvent.click(screen.getByRole("button", { name: "Send feedback about the app" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

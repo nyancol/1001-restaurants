@@ -197,13 +197,16 @@ closed.
 
 ### D8 - UI entry point and dialog
 
-Entry: a "Send feedback" item in the `UserMenu` dropdown
-(`web/src/components/UserMenu.tsx`) - the natural authenticated
-surface, next to the existing profile/logout actions. Placing it in
-the footer was rejected: the footer is public-ish chrome and feedback
-requires a session; the menu makes the auth prerequisite visible.
+Entry (**revised per owner decision, binding**: moved from the
+UserMenu dropdown): a "Send feedback" button in the `AppFooter`
+(`web/src/components/AppFooter.tsx`), next to the version + repo
+link. The footer renders on every page for every user, which also
+resolves the single-user gap of the menu entry (the UserMenu dropdown
+collapses to a bare avatar when only one user exists). The session
+prerequisite is enforced by the API at submit time; the dialog's
+error states surface it without exposing internals.
 
-Flow: menu item opens a modal dialog
+Flow: the footer button opens a modal dialog
 (`web/src/components/FeedbackDialog.tsx`) with:
 
 1. A Bug / Idea segmented toggle (default Bug).

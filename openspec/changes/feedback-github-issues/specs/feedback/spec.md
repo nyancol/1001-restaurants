@@ -116,8 +116,10 @@ missing, since a boot with missing config cannot serve requests at all.
   creates no issue
 
 ### Requirement: UI feedback entry point and dialog
-The web UI SHALL offer a "Send feedback" item in the `UserMenu`
-dropdown (authenticated surface) opening a modal dialog with a
+The web UI SHALL offer a "Send feedback" button in the `AppFooter`
+(next to the version + repo link; owner decision — moved from the
+UserMenu dropdown, the footer renders on every page for every user)
+opening a modal dialog with a
 Bug/Idea toggle, the typed fields, client-side length caps mirroring
 the API (140/1000), a success state linking the created issue, and
 error states for 422, 429, 503, and 5xx. All strings SHALL come from

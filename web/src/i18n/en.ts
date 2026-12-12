@@ -15,6 +15,7 @@ export const en = {
   "app.footer.devVersion": "dev",
   "app.footer.versionAria": "Application version",
   "app.footer.repoAria": "Open the source repository on GitHub",
+  "app.footer.feedbackAria": "Send feedback about the app",
 
   "language.groupAria": "language",
 
