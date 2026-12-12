@@ -12,6 +12,9 @@ export const en = {
   "app.logout": "Logout",
   "app.meFallback": "me",
   "app.splitLoading": "Loading…",
+  "app.footer.devVersion": "dev",
+  "app.footer.versionAria": "Application version",
+  "app.footer.repoAria": "Open the source repository on GitHub",
 
   "language.groupAria": "language",
 

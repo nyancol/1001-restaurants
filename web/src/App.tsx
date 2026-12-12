@@ -4,9 +4,9 @@ import AddPage from "./pages/AddPage";
 import ListPage from "./pages/ListPage";
 import { getMe, UnauthorizedError } from "./lib/api";
 import { useMediaQuery } from "./lib/useMediaQuery";
-import LanguageSwitcher from "./i18n/LanguageSwitcher";
 import { useLanguage } from "./i18n/LanguageContext";
 import UserMenu from "./components/UserMenu";
+import AppFooter from "./components/AppFooter";
 
 const MapPage = lazy(() => import("./pages/MapPage"));
 const SplitPage = lazy(() => import("./pages/SplitPage"));
@@ -304,14 +304,7 @@ export default function App() {
           <Route path="*" element={<HomeRoute onUnauthorized={() => setUnauthorized(true)} />} />
         </Routes>
       </main>
-      <footer className="border-t border-line bg-surface-2/60">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-5 text-sm lg:px-8">
-          <span className="font-display text-base font-semibold text-ink">{t["app.title"]}</span>
-          <span className="flex w-full items-center gap-2 pt-1">
-            <LanguageSwitcher />
-          </span>
-        </div>
-      </footer>
+      <AppFooter />
     </div>
   );
 }
