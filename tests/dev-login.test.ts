@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { generateKeyPairSync } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,6 +7,18 @@ import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 
 const SECRET = "test-secret-12345678901234567890";
+
+// Throwaway RSA key generated at runtime (no key material literal).
+const TEST_PEM = generateKeyPairSync("rsa", { modulusLength: 2048 })
+  .privateKey.export({ type: "pkcs8", format: "pem" })
+  .toString();
+
+const FEEDBACK_ENV = {
+  FEEDBACK_GITHUB_APP_ID: "123456",
+  FEEDBACK_GITHUB_PRIVATE_KEY: TEST_PEM,
+  FEEDBACK_GITHUB_INSTALLATION_ID: "456",
+  FEEDBACK_GITHUB_REPO: "nyancol/1001-restaurants",
+};
 
 function baseConfig(dbPath: string, extra: Record<string, any> = {}): any {
   return {
@@ -29,7 +42,7 @@ function baseConfig(dbPath: string, extra: Record<string, any> = {}): any {
 
 describe("DEV_LOGIN gating (config)", () => {
   it("is enabled only with DEV_LOGIN=true AND non-production", () => {
-    const base = { SESSION_SECRET: SECRET } as any;
+    const base = { SESSION_SECRET: SECRET, ...FEEDBACK_ENV } as any;
     expect(loadConfig({ ...base, DEV_LOGIN: "true", NODE_ENV: "test" }).devLoginEnabled).toBe(true);
     expect(loadConfig({ ...base, DEV_LOGIN: "true", NODE_ENV: "production" }).devLoginEnabled).toBe(
       false,

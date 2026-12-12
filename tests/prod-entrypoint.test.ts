@@ -137,28 +137,27 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     expect(String(err)).toContain("GOOGLE_PLACES_KEY");
   });
 
-  it("treats the github-app block as optional (nothing consumes it yet)", async () => {
-    // Block present but fields empty: no overlay entries, boot still green —
-    // the app reads no FEEDBACK_GITHUB_* vars today.
+  it("fails closed when the github-app block is present but empty (required)", async () => {
+    // Owner decision: the GitHub App is a hard requirement — empty fields
+    // are a misconfiguration and must abort the boot, naming the variables
+    // (never the values).
     const { url, close } = await startStub({
       "github-app": { app_id: "", private_key: "", installation_id: "", repo: "" },
     });
     closer = close;
-    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
-    expect(overlay).not.toHaveProperty("FEEDBACK_GITHUB_APP_ID");
-    expect(overlay).not.toHaveProperty("FEEDBACK_GITHUB_PRIVATE_KEY");
-    expect(overlay).not.toHaveProperty("FEEDBACK_GITHUB_INSTALLATION_ID");
-    expect(overlay).not.toHaveProperty("FEEDBACK_GITHUB_REPO");
-    expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
+    const err = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url }).catch((e) => e);
+    expect(err).toBeInstanceOf(VaultError);
+    expect(String(err)).toContain("FEEDBACK_GITHUB_APP_ID");
+    expect(String(err)).not.toContain("fake");
   });
 
-  it("tolerates an absent github-app sub-secret (404, optional)", async () => {
-    // The sub-secret was never imported: 404 → treated as empty, boot green.
+  it("fails closed on an absent github-app sub-secret (404, required)", async () => {
+    // The sub-secret was never imported: 404 on a required sub fails closed.
     const { url, seen, close } = await startStub({ "github-app": null });
     closer = close;
-    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
-    expect(overlay).not.toHaveProperty("FEEDBACK_GITHUB_APP_ID");
-    expect(overlay.GOOGLE_PLACES_KEY).toBe("places-google-key");
+    const err = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url }).catch((e) => e);
+    expect(err).toBeInstanceOf(VaultError);
+    expect(String(err)).toContain("secret/data/places/prod/github-app");
     expect(seen.revokeCalls).toBe(1);
   });
 

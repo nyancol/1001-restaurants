@@ -15,6 +15,11 @@ export interface AppConfig {
   oidcRedirectUri: string;
   oidcEnabled: boolean;
   googlePlacesKey: string;
+  feedbackGithubAppId: string;
+  feedbackGithubPrivateKey: string;
+  feedbackGithubInstallationId: string;
+  feedbackGithubRepo: string;
+  feedbackEnabled: boolean;
   placesApiResource: string;
   trustProxy: boolean;
   otelEndpoint: string;
@@ -98,6 +103,40 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }
   }
 
+  // Feedback → GitHub App (openspec change feedback-github-issues). Hard
+  // requirement per owner decision: absence or a partial set fails the boot
+  // with the existing Invalid config pattern (same fail-closed shape as the
+  // OIDC checks) — a half-configured integration is a misconfiguration, not
+  // a degraded mode. The target repo is always the vault value; it must look
+  // like owner/name so a wrong value surfaces at boot, not at first submit.
+  // Secret values never appear in these messages (names only).
+  const feedbackGithubAppId = env.FEEDBACK_GITHUB_APP_ID?.trim() ?? "";
+  const feedbackGithubPrivateKey = env.FEEDBACK_GITHUB_PRIVATE_KEY?.trim() ?? "";
+  const feedbackGithubInstallationId = env.FEEDBACK_GITHUB_INSTALLATION_ID?.trim() ?? "";
+  const feedbackGithubRepo = env.FEEDBACK_GITHUB_REPO?.trim() ?? "";
+  if (
+    !feedbackGithubAppId ||
+    !feedbackGithubPrivateKey ||
+    !feedbackGithubInstallationId ||
+    !feedbackGithubRepo
+  ) {
+    throw new Error(
+      "Invalid config: FEEDBACK_GITHUB_* must be set together (app id, private key, installation id, repo).",
+    );
+  }
+  const feedbackRepoParts = feedbackGithubRepo.split("/");
+  if (feedbackRepoParts.length !== 2 || !feedbackRepoParts[0] || !feedbackRepoParts[1]) {
+    throw new Error(
+      `Invalid config: FEEDBACK_GITHUB_REPO must look like owner/name ("${feedbackGithubRepo}").`,
+    );
+  }
+  const feedbackEnabled = Boolean(
+    feedbackGithubAppId &&
+    feedbackGithubPrivateKey &&
+    feedbackGithubInstallationId &&
+    feedbackGithubRepo,
+  );
+
   // Dev-only stub login: double-gated — explicit opt-in AND non-production.
   // The route is not registered at all unless this is true.
   const devLoginEnabled = (env.DEV_LOGIN ?? "false") === "true" && nodeEnv !== "production";
@@ -125,6 +164,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     oidcRedirectUri,
     oidcEnabled,
     googlePlacesKey: env.GOOGLE_PLACES_KEY?.trim() ?? "",
+    feedbackGithubAppId,
+    feedbackGithubPrivateKey,
+    feedbackGithubInstallationId,
+    feedbackGithubRepo,
+    feedbackEnabled,
     placesApiResource,
     trustProxy: (env.TRUST_PROXY ?? "true") === "true",
     otelEndpoint: otel.endpoint,

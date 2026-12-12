@@ -34,9 +34,10 @@ export const DEFAULT_KV_MOUNT = "secret";
 export const DEFAULT_PREFIX = "places/prod";
 
 // [kv sub-path, vault field, target env var]
-// The github-app rows are config plumbing only: nothing in the app reads
-// FEEDBACK_GITHUB_* yet. They are fetched (never required) so the day a
-// feedback integration lands, no loader change is needed.
+// The github-app rows feed the feedback feature (POST /api/v1/feedback,
+// src/feedback/). Owner decision: the GitHub App is a hard requirement —
+// all four FEEDBACK_GITHUB_* values are listed in REQUIRED_ENVS, so a
+// vault-mode boot without them fails closed.
 export const SECRET_MAP = [
   ["app", "app_origin", "APP_ORIGIN"],
   ["app", "session_secret", "SESSION_SECRET"],
@@ -50,11 +51,12 @@ export const SECRET_MAP = [
   ["github-app", "repo", "FEEDBACK_GITHUB_REPO"],
 ];
 
-// Missing/empty values for these abort the boot (fail closed). The rest
-// (github-app: consumed by nothing yet) fall back to empty when the vault
-// leaves them empty. GOOGLE_PLACES_KEY is required: the server-side Google
-// proxy is a places capability, so a vault-mode boot without it is a
-// misconfiguration, not a degraded mode.
+// Missing/empty values for these abort the boot (fail closed). This is
+// every mapped value: GOOGLE_PLACES_KEY is required because the server-side
+// Google proxy is a places capability, and FEEDBACK_GITHUB_* is required
+// because the feedback feature hard-requires a fully configured GitHub App
+// (a half-configured integration is a misconfiguration, not a degraded
+// mode). A vault-mode boot with any of them missing never starts.
 export const REQUIRED_ENVS = [
   "APP_ORIGIN",
   "SESSION_SECRET",
@@ -62,15 +64,18 @@ export const REQUIRED_ENVS = [
   "OIDC_CLIENT_ID",
   "OIDC_CLIENT_SECRET",
   "GOOGLE_PLACES_KEY",
+  "FEEDBACK_GITHUB_APP_ID",
+  "FEEDBACK_GITHUB_PRIVATE_KEY",
+  "FEEDBACK_GITHUB_INSTALLATION_ID",
+  "FEEDBACK_GITHUB_REPO",
 ];
 
 // Sub-secrets that may be absent entirely: a 404 on these is tolerated
-// (treated as empty) instead of failing the boot. Everything else —
-// including a 404 on a sub-secret that carries REQUIRED_ENVS — fails
-// closed. The github-app entry is optional because nothing consumes it
-// yet; the day those vars become required, remove the entry here AND add
-// them to REQUIRED_ENVS.
-export const OPTIONAL_SUBS = new Set(["github-app"]);
+// (treated as empty) instead of failing the boot. Empty today — every mapped
+// sub-secret carries required values (feedback made github-app required; if
+// a future purely-optional sub is added, list it here AND keep its vars out
+// of REQUIRED_ENVS).
+export const OPTIONAL_SUBS = new Set();
 
 export class VaultError extends Error {}
 
