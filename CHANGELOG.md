@@ -7,6 +7,16 @@ Releases are cut by pushing a `v*` tag — see `.github/workflows/release.yml`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- Feedback: authenticated users submit ideas/bugs from the footer; the server creates GitHub issues via the OpenBao-provisioned GitHub App (fail-closed config, rate-limited) (#74).
+
+### Fixed
+
+- Ops: preprod fetcher now carries multi-line vault values (PEM) intact instead of truncating to the first line.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
