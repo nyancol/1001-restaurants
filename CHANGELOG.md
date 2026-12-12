@@ -7,6 +7,12 @@ Releases are cut by pushing a `v*` tag — see `.github/workflows/release.yml`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- App footer shows the running app version and a link to the GitHub repository; version is injected at build time from `package.json` so it always matches the deployed tag (#70).
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
