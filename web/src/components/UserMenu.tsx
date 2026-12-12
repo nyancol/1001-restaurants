@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useUsers } from "../lib/useUsers";
+import FeedbackDialog from "./FeedbackDialog";
 
 interface Props {
   displayName: string | null;
@@ -17,6 +18,7 @@ export default function UserMenu({ displayName }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { me, users, loading, error } = useUsers();
   const [open, setOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const ownerParam = searchParams.get("owner") ?? "me";
@@ -155,8 +157,30 @@ export default function UserMenu({ displayName }: Props) {
               </button>
             ))
           )}
+          {/* Send feedback — opens the Bug/Idea modal (requires a session,
+              which the menu itself makes visible). */}
+          <div aria-hidden className="my-1 h-px bg-line/60" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setFeedbackOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center gap-2 px-2 py-1.5 text-left text-sm font-semibold text-ink transition hover:bg-surface-2/70"
+            style={{ borderRadius: 12 }}
+          >
+            <span
+              aria-hidden
+              className="edge radius-pill inline-flex h-8 w-8 shrink-0 items-center justify-center border-line bg-surface-2 text-sm"
+            >
+              💬
+            </span>
+            <span className="max-w-[140px] truncate">{t["feedback.menuItem"]}</span>
+          </button>
         </div>
       )}
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }
