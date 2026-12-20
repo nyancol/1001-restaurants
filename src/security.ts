@@ -113,4 +113,7 @@ export const rateLimitPresets = {
   auth: { rateLimit: { max: 30, timeWindow: "1 minute" } },
   /** Google proxy: per-key billing abuse protection. */
   google: { rateLimit: { max: 120, timeWindow: "1 minute" } },
+  /** Backup snapshot hook: machine-to-machine bearer endpoint (zerobyte
+   * webhook). Tight limit — legit traffic is one call per backup job. */
+  backup: { rateLimit: { max: 30, timeWindow: "1 minute" } },
 } as const;

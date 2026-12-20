@@ -44,12 +44,33 @@ fi
 # PEM private key) and plain "key=value" lines would silently truncate
 # them to the first line (OpenSSL ERR_OSSL_UNSUPPORTED at boot). Encoded
 # values stay one line and are decoded in get().
+# A 404 (absent entry) stays silent — optional entries rely on that. Any
+# other failure emits a ::warning:: and yields empty values: required
+# entries are still caught by the MISSING check below, optional ones degrade
+# to their disabled state. Never a python traceback for a routine absence.
 fetch() {
-  curl -fsS -H "X-Vault-Token: $BAO_TOKEN" \
-    "$BAO_ADDR/v1/secret/data/places/preprod/$1" \
-    | python3 -c 'import sys,json,base64
+  local resp status body
+  resp="$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+    -w $'\n%{http_code}' "$BAO_ADDR/v1/secret/data/places/preprod/$1" 2>/dev/null)" || resp=""
+  status="${resp##*$'\n'}"
+  body="${resp%$'\n'*}"
+  if [ "$status" = "200" ]; then
+    # Guard the parse too: a 200 with a non-JSON / non-KV body (proxy error
+    # page, malformed envelope) must degrade to the same warning path, not a
+    # python traceback followed by silently-empty values.
+    if printf '%s' "$body" | python3 -c 'import sys,json,base64
 for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
-    print(f"{k}={base64.b64encode(str(v).encode()).decode()}")'
+    print(f"{k}={base64.b64encode(str(v).encode()).decode()}")' 2>/dev/null; then
+      return 0
+    fi
+    echo "::warning::OpenBao returned an unreadable body for places/preprod/$1 (HTTP 200) — treating values as absent" >&2
+    return 0
+  fi
+  if [ "$status" = "404" ]; then
+    return 0  # absent entry: silent, values stay empty
+  fi
+  echo "::warning::OpenBao read for places/preprod/$1 failed (HTTP ${status:-none}) — treating values as absent" >&2
+  return 0
 }
 
 # b64d <value>: decode one base64-encoded fetch() value back to raw bytes
@@ -70,9 +91,11 @@ q() {
 }
 
 # get <sub> <field>: single value (empty if absent); decoded from the
-# base64 fetch() encoding so multi-line values arrive intact.
+# base64 fetch() encoding so multi-line values arrive intact. fetch manages
+# its own stderr now (silent 404-absence, ::warning:: on real failures) —
+# don't re-silence it here.
 get() {
-  b64d "$(fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1)"
+  b64d "$(fetch "$1" | sed -n "s/^$2=//p" | head -1)"
 }
 
 {
@@ -106,6 +129,11 @@ EOT
   echo "FEEDBACK_GITHUB_PRIVATE_KEY=$(q "$(get github-app private_key)")"
   echo "FEEDBACK_GITHUB_INSTALLATION_ID=$(q "$(get github-app installation_id)")"
   echo "FEEDBACK_GITHUB_REPO=$(q "$(get github-app repo)")"
+  # OPTIONAL pre-backup snapshot hook (zerobyte webhook). Absent vault entry
+  # (secret/places/preprod/backup) → empty value → the endpoint stays
+  # disabled (fail closed). Deliberately NOT in the required-keys check
+  # below; never log or commit the value — reference the vault path only.
+  echo "BACKUP_HOOK_TOKEN=$(q "$(get backup hook_secret)")"
 } > "$OUT"
 chmod 600 "$OUT"
 

@@ -20,6 +20,11 @@ export interface AppConfig {
   feedbackGithubInstallationId: string;
   feedbackGithubRepo: string;
   feedbackEnabled: boolean;
+  /** Pre-backup snapshot hook token (zerobyte webhook): scoped M2M bearer
+   * secret, NOT the user session gate nor the Places API bearer. Optional —
+   * unset/empty disables POST /api/v1/backup/snapshot (404, fail closed)
+   * without affecting boot. */
+  backupHookToken: string;
   placesApiResource: string;
   trustProxy: boolean;
   otelEndpoint: string;
@@ -137,6 +142,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     feedbackGithubRepo,
   );
 
+  // Pre-backup snapshot hook (zerobyte webhook target). A scoped machine-to-
+  // machine bearer secret — not the user session gate, not the Places API
+  // bearer. Optional by design: unset/empty leaves POST
+  // /api/v1/backup/snapshot unregistered (404, fail closed) and never blocks
+  // boot. Prod fetches it at boot from OpenBao (secret/places/prod/backup,
+  // field hook_secret, via docker/prod-entrypoint.mjs); preprod from
+  // .env.preprod (secret/places/preprod/backup). The value is never
+  // committed or logged — reference the vault path only.
+  const backupHookToken = (env.BACKUP_HOOK_TOKEN ?? "").trim();
+  // The endpoint bypasses the session gate on a route that is also reachable
+  // through Caddy, so a present-but-weak token is a brute-forceable
+  // credential: same bar as SESSION_SECRET above (production only — unset
+  // stays free, presence demands strength).
+  if (nodeEnv === "production" && backupHookToken !== "" && backupHookToken.length < 32) {
+    throw new Error(
+      "Invalid config: BACKUP_HOOK_TOKEN must be at least 32 chars in production (or unset to disable the endpoint).",
+    );
+  }
+
   // Dev-only stub login: double-gated — explicit opt-in AND non-production.
   // The route is not registered at all unless this is true.
   const devLoginEnabled = (env.DEV_LOGIN ?? "false") === "true" && nodeEnv !== "production";
@@ -169,6 +193,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     feedbackGithubInstallationId,
     feedbackGithubRepo,
     feedbackEnabled,
+    backupHookToken,
     placesApiResource,
     trustProxy: (env.TRUST_PROXY ?? "true") === "true",
     otelEndpoint: otel.endpoint,

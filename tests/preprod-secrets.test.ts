@@ -38,6 +38,9 @@ const FIXTURES = {
     repo: "nyancol/1001-restaurants",
   },
 };
+// Optional hook entry only when the scenario asks for it: without it the
+// stub 404s the backup sub-secret (absent-entry path).
+if (process.env.STUB_BACKUP) FIXTURES.backup = { hook_secret: process.env.STUB_BACKUP };
 const server = createServer((req, res) => {
   const prefix = "/v1/secret/data/places/preprod/";
   if (req.url?.startsWith(prefix)) {
@@ -97,10 +100,51 @@ describe("preprod-secrets.sh fetcher (multi-line vault values)", () => {
       expect(assembled).toContain("APP_ORIGIN=https://places.patates.club");
       expect(assembled).toContain("PORT=5173");
 
+      // OPTIONAL hook: absent vault entry (the stub 404s the backup sub) →
+      // present but EMPTY value → the endpoint stays disabled (fail closed),
+      // and the absence stays silent (no python traceback noise).
+      expect(assembled).toContain("BACKUP_HOOK_TOKEN=");
+      expect(assembled).toMatch(/^BACKUP_HOOK_TOKEN=$/m);
+      expect(run.stderr).not.toContain("Traceback");
+
       // Secret hygiene: nothing secret on stdout/stderr — names only.
       expect(run.stdout).not.toContain("super-secret-session");
       expect(run.stdout).not.toContain("pocketid-secret");
       expect(run.stderr).not.toContain("BEGIN PRIVATE KEY");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      stub.kill("SIGKILL");
+    }
+  }, 30000);
+
+  it("delivers an optional hook token when the vault entry exists", async () => {
+    const stub = spawn(process.execPath, ["-e", SERVER_CODE], {
+      env: { ...process.env, STUB_PEM: PEM, STUB_BACKUP: "preprod-hook-token-value" },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    const addr = await new Promise<string>((resolve, reject) => {
+      let buf = "";
+      stub.stdout!.on("data", (chunk: Buffer) => {
+        buf += chunk.toString();
+        const line = buf.split("\n").find((l) => l.startsWith("LISTENING:"));
+        if (line) resolve(line.slice("LISTENING:".length));
+      });
+      stub.once("exit", (code) => reject(new Error("stub exited: " + code)));
+    });
+
+    const dir = mkdtempSync(join(tmpdir(), "preprod-secrets-hook-"));
+    const out = join(dir, ".env.preprod");
+    try {
+      const run = spawnSync("bash", [SCRIPT, out], {
+        env: { ...process.env, BAO_TOKEN: "stub-token", BAO_ADDR: `http://127.0.0.1:${addr}` },
+        encoding: "utf8",
+      });
+      expect(run.status, run.stderr).toBe(0);
+      const assembled = readFileSync(out, "utf8");
+      expect(assembled).toContain("BACKUP_HOOK_TOKEN=preprod-hook-token-value");
+      // The value never leaks to the process output.
+      expect(run.stdout).not.toContain("preprod-hook-token-value");
+      expect(run.stderr).not.toContain("preprod-hook-token-value");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       stub.kill("SIGKILL");
