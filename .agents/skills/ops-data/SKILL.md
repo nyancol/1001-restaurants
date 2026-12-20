@@ -167,9 +167,13 @@ database on demand:
 - **Reachability (zerobyte → app):** prod publishes NO host port. The
   webhook targets the prod container on the shared `caddy_public` docker
   network (zerobyte is already attached to it): origin
-  `http://places:3000`, path `/api/v1/backup/snapshot`. zerobyte's
-  `WEBHOOK_ALLOWED_ORIGINS` outbound allowlist must gain
-  `http://places:3000` before the job fires (zerobyte-side env, owner
+  `http://places:5173`, path `/api/v1/backup/snapshot`. Port 5173 is the
+  LIVE prod value (Arcane-managed prod .env overrides the compose
+  `${PORT:-3000}` default; pinned by `hermes.yaml` prod
+  `internal_target: places:5173` + `port_assertion`
+  container_PORT_equals_caddy_target and the openspec ops-lifecycle spec).
+  zerobyte's `WEBHOOK_ALLOWED_ORIGINS` outbound allowlist must gain
+  `http://places:5173` before the job fires (zerobyte-side env, owner
   action). Fallback if the owner prefers not to allowlist the internal
   origin: the Caddy-public URL
   `https://places.patates.club/api/v1/backup/snapshot`.
