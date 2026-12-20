@@ -39,6 +39,11 @@ services:
       FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
       FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
       FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-}"
+      # OPTIONAL pre-backup snapshot hook (zerobyte webhook). Empty/absent =
+      # POST /api/v1/backup/snapshot stays disabled (404, fail closed).
+      # Sourced from secret/places/preprod/backup (field hook_secret) via
+      # .env.preprod — never committed.
+      BACKUP_HOOK_TOKEN: "${BACKUP_HOOK_TOKEN:-}"
       # Explicit override only if the provider registration differs:
       # OIDC_REDIRECT_URI: "http://localhost:5174/api/auth/callback"
     volumes:

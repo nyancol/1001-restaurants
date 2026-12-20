@@ -25,6 +25,7 @@ import { registerGoogleRoutes, type GoogleFetch } from "./google/routes.js";
 import { registerPlaceRoutes } from "./places/routes.js";
 import { registerUserRoutes } from "./users/routes.js";
 import { registerTagRoutes } from "./tags/routes.js";
+import { registerBackupRoutes, SNAPSHOT_ROUTE } from "./backup/routes.js";
 
 import { createRequire } from "node:module";
 
@@ -46,6 +47,11 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/login",
   "/api/auth/callback",
   "/api/auth/dev-login", // only registered when DEV_LOGIN=true + non-production; 404 otherwise
+  // Machine-to-machine snapshot hook: authenticated inside the route with the
+  // BACKUP_HOOK_TOKEN bearer secret (not the session gate). Only registered
+  // when the token is configured; 404 otherwise (fail closed). The constant
+  // keeps the allowlist and the route definition in lockstep.
+  SNAPSHOT_ROUTE,
   "/api/v1/openapi.json",
 ]);
 
@@ -181,6 +187,9 @@ export async function buildApp(
   registerTagRoutes(app, { db, sqlite });
   registerGoogleRoutes(app, { config, googleFetch: opts.googleFetch });
   registerFeedbackRoutes(app, { config, fetchFn: opts.feedbackFetch });
+  // Pre-backup snapshot hook (zerobyte webhook): registers only when
+  // BACKUP_HOOK_TOKEN is configured; otherwise 404 (fail closed).
+  registerBackupRoutes(app, config, sqlite);
 
   const here = path.dirname(fileURLToPath(import.meta.url));
   const publicDir = path.resolve(here, "../public");
