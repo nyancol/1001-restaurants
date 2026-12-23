@@ -324,17 +324,6 @@ export default function AddPlaceSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 pb-4" style={{ overscrollBehavior: "contain" }}>
-          {(name || lookupText) && (
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-bg">
-              <span
-                aria-hidden
-                className="inline-block h-2 w-2 animate-pulse rounded-full bg-been"
-              />
-              <IconGlyph id={icon} size={15} />
-              <span>{(name || lookupText).slice(0, 24)} (Adding)</span>
-            </div>
-          )}
-
           <div className="mb-2 flex flex-col gap-2">
             <div className="relative flex items-center">
               <span
