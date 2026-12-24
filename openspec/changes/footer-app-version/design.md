@@ -12,7 +12,7 @@ Alternatives considered:
 
 **Flow:** `package.json` `version` → read by `web/vite.config.ts` at build time (Node context, same file Docker build copies before `npm run build`) → `define`-injected as `import.meta.env.VITE_APP_VERSION` (or an equivalent compile-time global) → footer renders it.
 
-**Why this always matches the deployed build:** the Docker image builds the web bundle and the server in one stage from one `package.json`; `release.yml` refuses a `v*` tag that differs from `package.json`, and Arcane deploys images built from post-merge `main` after that check. So footer version == deployed tag, with no runtime lookup.
+**Why this always matches the deployed build:** the Docker image builds the web bundle and the server in one stage from one `package.json`; `release.yml` refuses a `v*` tag that differs from `package.json`, and promotes the release commit to `production`, which Arcane syncs and deploys. So footer version == deployed tag, with no runtime lookup.
 
 The injection uses the existing web pattern `import.meta.env.VITE_*` (see `VITE_MAP_TILE_URL` in `web/src/components/MapView.tsx`); dev (`npm run dev:web`) gets the same value because `vite.config.ts` also runs the injection in dev mode.
 

@@ -16,8 +16,10 @@ and **Places Builder** (Role B, `/implement` — implements the spec change
 against the locked spec). Orca hard stops apply to every ops-* agent: never
 merge, never claim preprod (the `preview` label evicts the single slot —
 human decides), never push `v*` tags. Exception: `ops-incident` rollback
-(`git revert` + push to `main`) and `ops-data` zerobyte restore run ONLY on
-explicit human order. Arcane owns deploys; prod follows `main`.
+(`git revert` + push to `main`, then a new patch release tag) and `ops-data`
+zerobyte restore run ONLY on explicit human order. Arcane syncs the
+`production` branch, which is advanced only by the release workflow; main
+merges do not deploy prod.
 
 Sources of truth mirrored by this family: `compose.yaml`, `compose.preprod.yaml`,
 `hermes.yaml`, `.github/` (workflows + dependabot.yml), `Dockerfile`.
@@ -38,7 +40,8 @@ owner). Quota math follows `hermes.yaml:quota`; preprod green follows
 Never mutate app data outside the documented refresh endpoint (data skill),
 the staging volume (preview skill), a git revert on `main` (incident skill),
 a zerobyte restore into the prod volume on explicit order (data skill), or a
-version-bump branch/PR plus its `v*` tag push (ship skill).
+version-bump branch/PR (ship skill, prep-only — the human pushes the `v*`
+tag).
 
 ## Family conventions (apply to every ops-* skill)
 
@@ -46,7 +49,9 @@ These rules live here once; the leaf skills point back to them. Load this
 router whenever you act under an ops-* skill and it is not already loaded.
 
 * **Deploy ownership:** the agent verifies and prepares — Arcane owns
-deploys. Never build, restart, or `exec` into prod; never touch prod
+deploys. Arcane syncs the `production` branch, which is advanced only by
+the release workflow (`release.yml` on a `v*` tag); main merges do not
+deploy prod. Never build, restart, or `exec` into prod; never touch prod
 `/data` directly. Sole exception: the `ops-data` zerobyte restore path
 (`docker stop` / restore into `places_places-data` / `docker start` +
 integrity check), which runs ONLY on explicit order.
