@@ -22,15 +22,15 @@ prod:
   internal_target: places:5173
   caddy: :8093
   volume: places-data
-  deploy_method: arcane-gitops # Arcane polls main, pulls, builds, restarts. Agent NEVER builds/restarts prod.
-  expected_version_source: main HEAD
+  deploy_method: arcane-gitops # Arcane syncs the production branch (advanced only by release.yml on a v* tag), builds, restarts. Agent NEVER builds/restarts prod.
+  expected_version_source: production branch HEAD # latest release commit
   poll_every: 5m
   alert_after_consecutive_failures: 3
-  version_stuck_grace_after_merge: 10m
+  version_stuck_grace_after_merge: 10m # Arcane sync + build grace after a release promotion to production
   channel: discord#ops-places
   green_requires:
     - health_200_db_ok_at_declared_url
-    - running_version_equals_main_head
+    - running_version_equals_production_head
     - oidc_discovery_ok
     - no_sustained_5xx_on_places_crud
     - otel_visible_for_running_version
@@ -87,7 +87,7 @@ lgtm:
   overrides: GRAFANA_URL (default http://localhost:3001)
 
 rollback:
-  method: git-revert-on-main-only # git revert <sha> on main + push; Arcane redeploys. No direct prod rebuild.
+  method: git-revert-on-main-only # git revert <sha> on main + push, then a new patch release tag promotes it to production; Arcane redeploys. No direct prod rebuild.
   on_order_only: true
   migration_safety_rule: additive-only # reverted migrations must replay safely; destructive ops block automatic revert
   verify: prod_green_after_revert

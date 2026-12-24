@@ -103,11 +103,12 @@ recovery notice on return.
 Each month the agent SHALL review `npm audit` + Dependabot, rebuild on the
 current `node:24-slim` (refreshing `better-sqlite3` bindings), require
 `npm test` + `typecheck` + SAST green, drill on preprod
-(`preprod-deploy` + `preprod-verify`), then ship via `main`. Critical CVEs
-skip the queue with the same drill expedited.
+(`preprod-deploy` + `preprod-verify`), then merge to `main`; main merges do
+not deploy prod — the next release tag promotes to `production`. Critical
+CVEs skip the queue with the same drill expedited.
 
 #### Scenario: Patch train ships
 
 - **WHEN** the monthly pass completes
-- **THEN** preprod verifies green and prod advances via `main` with version
-  evidence posted.
+- **THEN** preprod verifies green and the next release promotes to
+  `production` with version evidence posted.

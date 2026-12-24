@@ -60,7 +60,7 @@ Hermes SHALL poll prod `GET /api/health` on the cadence and failure threshold de
 #### Scenario: Consecutive failures trigger one alert
 
 - **WHEN** prod health fails for the declared consecutive-failure threshold
-- **THEN** Hermes posts a single Discord alert containing the health response, running version vs `main` HEAD, and a log tail excerpt
+- **THEN** Hermes posts a single Discord alert containing the health response, running version vs `production` branch HEAD (latest release), and a log tail excerpt
 
 #### Scenario: No alert spam while red persists
 
@@ -74,11 +74,11 @@ Hermes SHALL poll prod `GET /api/health` on the cadence and failure threshold de
 
 ### Requirement: Prod green definition
 
-Prod SHALL be reported green only when all hold: `GET /api/health` returns 200 with `db: ok`, running version equals `main` HEAD, boot logs show OIDC discovery ok, no sustained 5xx on places CRUD, and OTEL signals for the running version are visible in LGTM (a signal gap with steady 200s indicates exporter break, not health).
+Prod SHALL be reported green only when all hold: `GET /api/health` returns 200 with `db: ok`, running version equals the latest release / `production` branch HEAD (not `main` HEAD), boot logs show OIDC discovery ok, no sustained 5xx on places CRUD, and OTEL signals for the running version are visible in LGTM (a signal gap with steady 200s indicates exporter break, not health).
 
 #### Scenario: Stale version is prod-red
 
-- **WHEN** the container is healthy but its version differs from `main` HEAD after an Arcane poll window
+- **WHEN** the container is healthy but its version differs from the latest release / `production` branch HEAD after the Arcane sync + build grace window (10m)
 - **THEN** the watch reports red with cause `version-stuck` and the expected vs running versions
 
 #### Scenario: OIDC misconfiguration is prod-red
@@ -88,12 +88,12 @@ Prod SHALL be reported green only when all hold: `GET /api/health` returns 200 w
 
 ### Requirement: Git-revert rollback on explicit order only
 
-Rollback SHALL be performed only as `git revert` of the offending commit on `main` followed by push (so Arcane redeploys), only on explicit operator order, and only after a migration-safety pre-check passes (reverted migrations are additive-only and replay safely).
+Rollback SHALL be performed only as `git revert` of the offending commit on `main` followed by push and a new patch release tag (`v*`, cut per `ops-ship`, pushed by the human) that promotes the revert commit to `production` so Arcane redeploys; never force-pushing or rewriting `production` and never moving a tag, only on explicit operator order, and only after a migration-safety pre-check passes (reverted migrations are additive-only and replay safely).
 
 #### Scenario: Ordered rollback executes
 
 - **WHEN** the operator orders rollback of a commit and the migration-safety check passes
-- **THEN** the agent creates the revert commit, pushes `main`, and verifies prod green (version advances to the revert commit)
+- **THEN** the agent creates the revert commit, pushes `main`, prepares the new patch release tag, and verifies prod green after the tag promotes the revert commit to `production` (version advances to the revert commit)
 
 #### Scenario: Rollback without order is refused
 

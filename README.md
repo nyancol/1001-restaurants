@@ -78,14 +78,19 @@ git push -u origin feat/<name>
    `hermes.yaml`).
 3. **Merge to `main`.** Squash or merge — keep Conventional Commit subjects so
    history stays readable. Merging a preview PR frees the slot.
-4. **Prod deploys itself.** Arcane polls `main` (~every 5m), pulls, rebuilds,
-   and restarts `places` (https://places.patates.club). Never restart prod
-   by hand. If prod goes red, roll back with `git revert <sha>` on `main` +
-   push (additive migrations only) — see `rollback:` in `hermes.yaml`.
+4. **Main merges do not deploy prod.** Production is release-gated: only a
+   `v*` tag promotes a commit to the `production` branch, which Arcane syncs
+   (~every 5m) to rebuild and restart `places` (https://places.patates.club).
+   Never restart prod by hand. If prod goes red, roll back with `git revert
+<sha>` on `main` + push, then cut and push a new patch release tag to
+   promote the revert to `production` (additive migrations only) — see
+   `rollback:` in `hermes.yaml`.
 5. **Cut a release when it matters** (not every merge): update `CHANGELOG.md`,
    `npm version <patch|minor|major>`, `git push origin main --tags`. The
    `release.yml` workflow checks tag == `package.json` + CHANGELOG entry,
-   then builds, attaches an SBOM, and publishes the GitHub Release.
+   then builds, attaches an SBOM, publishes the GitHub Release, and
+   fast-forwards `production` to the release commit (only if it is an
+   ancestor of `main`). Arcane then syncs `production` and redeploys prod.
 
 Secrets (`.env.dev`, `.env.preprod`, prod env) are never committed —
 betterleaks blocks leaks at commit time and in CI. Where each secret comes

@@ -1,15 +1,17 @@
 ---
 name: ops-incident
-description: Prod incident handling for "places" — Hermes health/version watch and the git-revert rollback runbook. Use when prod looks down, prod version drifts from main, or a rollback is explicitly ordered.
+description: Prod incident handling for "places" — Hermes health/version watch and the git-revert rollback runbook. Use when prod looks down, prod version drifts from the latest release or production branch, or a rollback is explicitly ordered.
 ---
 
 # Places Incident Skill
 
 > Orca guardrail: incident rollback is the ONLY path that pushes to `main`
-> directly (`git revert` + push so Arcane redeploys) — the spec gate does not
-> apply to prod-down recovery. Still never merge a PR, never claim preprod,
-> never push `v*` tags. Runs ONLY on explicit order; otherwise assess +
-> prepare commands, do not execute. See `.agents/SPEC_GATED_WORKFLOW.md`.
+> directly (`git revert` + push to `main`, then a new patch release tag
+> promotes the revert to `production`) — the spec gate does not apply to
+> prod-down recovery. Still never merge a PR, never claim preprod, never push
+> `v*` tags, never force-push or rewrite `production`, never move a tag.
+> Runs ONLY on explicit order; otherwise assess + prepare commands, do not
+> execute. See `.agents/SPEC_GATED_WORKFLOW.md`.
 
 Prod health + version watch (Hermes) and git-revert rollback. The agent
 verifies and prepares — Arcane owns deploys. Rollback runs ONLY on explicit
@@ -33,7 +35,7 @@ family conventions in the `ops` router skill — load
   `deployment.environment="production"`. A signal gap with steady 200s =
   exporter break, not zero users (see `ops-observe` skill for the RED lens).
 * Thresholds live in `hermes.yaml`: alert after 3 consecutive failures, 10m
-  version-stuck grace after a merge.
+  version-stuck grace after a release promotion (Arcane sync + build).
 
 ---
 
@@ -42,7 +44,8 @@ family conventions in the `ops` router skill — load
 ### Prod green (all must hold)
 
 - `GET <prod-health-url>` → 200 with `db: ok`.
-- Running version equals `main` HEAD past the merge grace window
+- Running version equals the latest release / `production` branch HEAD past
+  the Arcane sync + build grace window (10m) — not `main` HEAD
   (`version-stuck` with expected-vs-running versions otherwise).
 - Boot logs show OIDC discovery ok; `/api/auth/login` does not 503.
 - No sustained 5xx on places CRUD (RED lens from `ops-observe`).
@@ -56,7 +59,7 @@ family conventions in the `ops` router skill — load
 ```
 [PROD RED] <cause: down|version-stuck|oidc-config|5xx|exporter-break>
 health: <body or unreachable>
-running: <version>  expected(main): <sha>  since: <UTC time>
+running: <version>  expected(production): <sha>  since: <UTC time>
 logs: <tail excerpt, secrets redacted>
 next: watching; rollback only on your order (see below)
 ```
@@ -77,8 +80,12 @@ running: <version>  health: <body>
 
 ## Git-revert rollback
 
-Rollback is `git revert` of the offending commit on `main` + push so Arcane
-redeploys. No direct prod rebuild, no image pinning — one deploy mechanism.
+Rollback is `git revert` of the offending commit on `main` + push, then a
+new patch release tag (cut per `ops-ship`; the human pushes the tag) promotes
+the revert commit to `production` and Arcane redeploys. Main merges do not
+deploy prod; only the release workflow writes `production`. Never force-push
+or rewrite `production`, never move a tag. No direct prod rebuild, no image
+pinning — one deploy mechanism.
 
 ### Gate
 
@@ -105,12 +112,14 @@ git show <sha> -- src/db/index.ts    # migration SQL, if any
 
 ```bash
 git revert --no-edit <sha> && git push origin main
-# then: prod green per the definition above (version advances to the revert commit)
+# then prepare the new patch release per ops-ship: git tag vX.Y.(Z+1) && git push origin vX.Y.(Z+1)
+# (human pushes the tag; release.yml promotes the revert commit to production)
 ```
 
-Report the revert commit, the push result, and the post-revert green check.
-If green does not return within the Arcane poll window + build time, escalate
-with fresh evidence — do not stack further reverts blindly.
+Report the revert commit, the push result, the new release tag, and the
+post-revert green check. If green does not return within the Arcane sync
+window + build time (~10m), escalate with fresh evidence — do not stack
+further reverts blindly.
 
 ### Dry run (no push)
 
