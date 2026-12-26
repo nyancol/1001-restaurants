@@ -244,12 +244,10 @@ export default function FilterSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 pb-4" style={{ overscrollBehavior: "contain" }}>
-          {/* Tags & vibe */}
+          {/* Tags */}
           <div className="border-t border-line/60 pt-4">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
-                Tags &amp; vibe
-              </h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink">Tags</h3>
               {activeCount > 0 && (
                 <span className="text-xs font-semibold text-accent">{activeCount} active</span>
               )}
