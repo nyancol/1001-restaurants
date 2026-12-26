@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import TagCombobox from "../TagCombobox";
 
 interface Props {
   open: boolean;
@@ -65,7 +66,6 @@ export default function FilterSheet({
   counts,
   resultCount,
 }: Props) {
-  const [tagDraft, setTagDraft] = useState("");
   const [openTab, setOpenTab] = useState<"now" | "ahead">(
     !openEnabled ? "now" : openAt ? "ahead" : "now",
   );
@@ -133,13 +133,6 @@ export default function FilterSheet({
   function togglePrice(tier: string) {
     const next = prices.includes(tier) ? prices.filter((x) => x !== tier) : [...prices, tier];
     setPrice(next.join(","));
-  }
-
-  function addTag(raw: string) {
-    const v = raw.trim().replace(/^#/, "");
-    if (!v || tags.includes(v)) return;
-    setTags([...tags, v]);
-    setTagDraft("");
   }
 
   function clearAll() {
@@ -261,25 +254,13 @@ export default function FilterSheet({
                 <span className="text-xs font-semibold text-accent">{activeCount} active</span>
               )}
             </div>
-            <label
-              className="edge flex min-h-[48px] items-center gap-2 border-line bg-surface px-3"
-              style={{ borderRadius: 12 }}
-            >
-              <span aria-hidden className="text-muted">
-                ⌕
-              </span>
-              <input
-                value={tagDraft}
-                onChange={(e) => setTagDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") addTag(tagDraft);
-                }}
-                placeholder="Search or add tags..."
-                aria-label="Search or add tags"
-                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted"
-              />
-              <span className="text-xs text-muted">Enter ⏎</span>
-            </label>
+            <TagCombobox
+              value={tags}
+              onChange={(next) => setTags(next)}
+              allowCreate={false}
+              showSelected={false}
+              variant="filter-list"
+            />
             {tags.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {tags.map((tg) => (
