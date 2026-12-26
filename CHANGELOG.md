@@ -7,6 +7,22 @@ Releases are cut by pushing a `v*` tag — see `.github/workflows/release.yml`.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Phone tag search: autocomplete suggestions in the filter sheet while typing, without creating tags (#81).
+- Backup: app-consistent SQLite snapshot endpoint for zerobyte (#78).
+
+### Changed
+
+- Release: a pushed release commit is promoted to the production branch for deploys (#80).
+
+### Fixed
+
+- Phone filter sheet: tag heading now reads "Tags" instead of "Tags & vibe" (#82).
+- Add place: removed the redundant name pill above the search box (#79).
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
