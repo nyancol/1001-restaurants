@@ -30,7 +30,7 @@
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
     "@opentelemetry/exporter-logs-otlp-proto": "^0.301.2",
     "@opentelemetry/exporter-metrics-otlp-proto": "^0.301.2",
-    "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.303.0",
     "@opentelemetry/instrumentation-fastify": "^0.57.0",
     "@opentelemetry/instrumentation-pino": "^0.71.0",
     "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
