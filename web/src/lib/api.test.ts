@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  mapsOpenUrlFor,
   mergeDuplicateRating,
   parseDetails,
   prettifyVenueType,
   venueTypeLabelFromDetails,
+  type Place,
 } from "./api";
 
 describe("prettifyVenueType", () => {
@@ -67,5 +69,52 @@ describe("mergeDuplicateRating", () => {
   });
   it("stays null when neither exists", () => {
     expect(mergeDuplicateRating(null, null)).toBeNull();
+  });
+});
+
+function place(overrides: Partial<Place> = {}): Place {
+  return {
+    id: "p1",
+    ownerId: "u1",
+    googlePlaceId: null,
+    name: "Le Servan",
+    address: "32 Rue Saint-Maur, Paris",
+    lat: null,
+    lng: null,
+    status: "WANT_TO_GO",
+    icon: "fork",
+    tags: [],
+    rating: null,
+    note: null,
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides,
+  };
+}
+
+describe("mapsOpenUrlFor", () => {
+  it("builds a universal link from coordinates and Google place id", () => {
+    expect(mapsOpenUrlFor(place({ googlePlaceId: "ChIJ123", lat: 48.865, lng: 2.3785 }))).toBe(
+      "https://www.google.com/maps/search/?api=1&query=48.865%2C2.3785&query_place_id=ChIJ123",
+    );
+  });
+
+  it("falls back to place id with the place name when coordinates are missing", () => {
+    expect(mapsOpenUrlFor(place({ googlePlaceId: "ChIJ123" }))).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Le%20Servan&query_place_id=ChIJ123",
+    );
+  });
+
+  it("uses coordinates alone when there is no Google place id", () => {
+    expect(mapsOpenUrlFor(place({ lat: 48.865, lng: 2.3785 }))).toBe(
+      "https://www.google.com/maps/search/?api=1&query=48.865%2C2.3785",
+    );
+  });
+
+  it("falls back to a snapshotted Maps URL, then null", () => {
+    expect(mapsOpenUrlFor(place({ googleMapsUri: "https://maps.google.com/?cid=42" }))).toBe(
+      "https://maps.google.com/?cid=42",
+    );
+    expect(mapsOpenUrlFor(place())).toBeNull();
   });
 });
