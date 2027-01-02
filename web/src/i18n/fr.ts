@@ -255,6 +255,8 @@ export const fr: typeof en = {
   "card.copied": "Lien copié",
   "card.shareAria": "copier le lien Google Maps",
   "card.copiedLive": "Lien Google Maps copié",
+  "card.openMaps": "Ouvrir dans Google Maps",
+  "card.openMapsPill": "Maps",
   "card.rateLimited": "Limite atteinte — réessayez plus tard",
   "card.googleUnavailable": "Google indisponible — réessayez plus tard",
   "card.notAllowed": "Non autorisé pour ce lieu",

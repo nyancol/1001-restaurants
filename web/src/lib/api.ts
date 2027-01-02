@@ -406,3 +406,21 @@ export function mapsUrlFor(p: Place): string | null {
     return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   return null;
 }
+
+/**
+ * Universal Google Maps link for opening a place in the native app (or the
+ * mobile browser when the app is not installed). Prefers coordinates + place
+ * id from the saved place, falling back to a snapshotted Maps URL.
+ */
+export function mapsOpenUrlFor(p: Place): string | null {
+  const coords = p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : null;
+  if (p.googlePlaceId) {
+    const query = coords ?? p.name.trim();
+    const queryParam = query ? `&query=${encodeURIComponent(query)}` : "";
+    return `https://www.google.com/maps/search/?api=1${queryParam}&query_place_id=${encodeURIComponent(p.googlePlaceId)}`;
+  }
+  if (coords) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
+  }
+  return mapsUrlFor(p);
+}

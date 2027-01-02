@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { mapsUrlFor, type Place } from "../lib/api";
+import { mapsOpenUrlFor, mapsUrlFor, type Place } from "../lib/api";
+import { useMediaQuery } from "../lib/useMediaQuery";
 import { useLanguage, type Dict } from "../i18n/LanguageContext";
 
 interface Props {
@@ -21,8 +22,9 @@ export function refreshErrorMessage(err: any, googlePlaceId: string | null, t: D
 
 /**
  * Unified phone action bar (list cards + map sheet): primary Edit,
- * secondary Share, secondary Refresh — all in the map-sheet button design.
- * Read-only renders Share only (Edit/Refresh would mutate someone else's place).
+ * secondary Open on Google Maps (mobile only), Share and Refresh — all in the
+ * map-sheet button design. Read-only renders Share (and Maps) only
+ * (Edit/Refresh would mutate someone else's place).
  */
 export default function PlaceActionBar({
   place: p,
@@ -32,6 +34,7 @@ export default function PlaceActionBar({
   readOnly,
 }: Props) {
   const { t } = useLanguage();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [copied, setCopied] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [busyLocal, setBusyLocal] = useState(false);
@@ -49,9 +52,12 @@ export default function PlaceActionBar({
 
   const busy = (refreshing ?? false) || busyLocal;
   const shareUrl = mapsUrlFor(p);
+  const openUrl = mapsOpenUrlFor(p);
   const showRefresh = !readOnly && onRefresh != null;
-  if (readOnly && !shareUrl) return null;
-  const visibleCount = (!readOnly ? 1 : 0) + (shareUrl ? 1 : 0) + (showRefresh ? 1 : 0);
+  const showOpenMaps = !isDesktop && openUrl != null;
+  if (readOnly && !shareUrl && !showOpenMaps) return null;
+  const visibleCount =
+    (!readOnly ? 1 : 0) + (shareUrl ? 1 : 0) + (showRefresh ? 1 : 0) + (showOpenMaps ? 1 : 0);
 
   async function share() {
     if (!shareUrl) return;
@@ -99,7 +105,7 @@ export default function PlaceActionBar({
   return (
     <div className="w-full">
       <div
-        className={`grid gap-2 ${visibleCount >= 3 ? "grid-cols-3" : visibleCount === 2 ? "grid-cols-2" : "grid-cols-1"}`}
+        className={`grid gap-2 ${visibleCount >= 4 ? "grid-cols-2" : visibleCount === 3 ? "grid-cols-3" : visibleCount === 2 ? "grid-cols-2" : "grid-cols-1"}`}
       >
         {!readOnly && (
           <button
@@ -112,6 +118,19 @@ export default function PlaceActionBar({
           >
             <span aria-hidden>✎</span> {t["card.edit"]}
           </button>
+        )}
+        {showOpenMaps && openUrl && (
+          <a
+            href={openUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t["card.openMaps"]}
+            title={t["card.openMaps"]}
+            className={secondary}
+            style={{ borderRadius: 12 }}
+          >
+            <span aria-hidden>🗺</span> {t["card.openMapsPill"]}
+          </a>
         )}
         {shareUrl && (
           <button

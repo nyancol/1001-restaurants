@@ -247,6 +247,8 @@ export const en = {
   "card.copied": "Link copied",
   "card.shareAria": "copy Google Maps link",
   "card.copiedLive": "Google Maps link copied",
+  "card.openMaps": "Open on Google Maps",
+  "card.openMapsPill": "Maps",
   "card.rateLimited": "Rate-limited — try again later",
   "card.googleUnavailable": "Google unavailable — try again later",
   "card.notAllowed": "Not allowed for this place",
